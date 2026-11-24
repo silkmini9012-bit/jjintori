@@ -60,7 +60,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lit);outline-of
 @keyframes legB{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4%)}}
 .fare{display:flex;align-items:flex-end;justify-content:flex-end;gap:.6rem;height:100%;min-height:0}
-.seg svg{display:block;height:100%;width:auto;max-width:100%;filter:drop-shadow(0 0 .35rem rgba(140,220,255,.35))}
+.seg{max-width:100%}.seg svg{display:block;height:100%;width:100%;filter:drop-shadow(0 0 .35rem rgba(140,220,255,.35))}
 .seg .on{fill:var(--lit)}.seg .off{fill:rgba(150,200,225,.055)}
 .fare .seg{height:clamp(70px,30vh,340px);max-height:100%}
 .won{font-size:clamp(18px,3.2vh,36px);font-weight:700;color:var(--lit);padding-bottom:.3rem}
@@ -187,6 +187,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--dim);font-weight:50
      <div class="bigspd"><div id="spd" class="seg"></div><b>km/h</b></div>
      <div class="kv"><span>위치 소스</span><b id="kSrc">테슬라 GPS</b></div>
      <div class="kv"><span>GPS 정확도</span><b id="kAcc">—</b></div>
+     <div class="kv"><span>데이터 수신</span><b id="kRx">—</b></div>
      <div class="kv"><span>현재 할증</span><b id="kSur">없음</b></div>
      <div class="sw"><div>시계외 할증<small>서울 밖 운행 시 20%</small></div><button id="swOut" class="toggle" type="button" aria-pressed="false" aria-label="시계외 할증"></button></div>
      <div class="sw"><div>심야 할증 자동<small>22–04시 시각에 맞춰 적용</small></div><button id="swNight" class="toggle" type="button" aria-pressed="true" aria-label="심야 할증 자동"></button></div>
@@ -218,6 +219,14 @@ th:first-child,td:first-child{text-align:left}th{color:var(--dim);font-weight:50
   </div>
   <div class="sw" style="margin-top:.6rem"><div>요금 오를 때 '틱' 소리</div><button id="swSound" class="toggle" type="button" aria-pressed="false" aria-label="요금 소리"></button></div>
   <p id="thrNote" class="note"></p>
+  <h4>테슬라 차량 연동 (Tessie)</h4>
+  <p class="note">차량의 주행거리계와 속도를 실시간으로 받아 GPS 대신 계산해요. Tessie 계정의 API 토큰과 차량 VIN이 필요하고, Tessie 앱에서 실시간 데이터(Direct Telemetry)가 켜져 있어야 해요. 토큰은 이 브라우저에만 저장돼요.</p>
+  <div class="grid2">
+   <label class="f">차량 VIN<input id="fVin" type="text" autocomplete="off" spellcheck="false"></label>
+   <label class="f">Tessie API 토큰<input id="fToken" type="password" autocomplete="off"></label>
+   <label class="f">거리계 단위<select id="fUnit"><option value="mi">마일 (기본)</option><option value="km">킬로미터</option></select></label>
+  </div>
+  <div class="sw" style="margin-top:.4rem"><div>테슬라 연동 사용<small id="tState">꺼짐</small></div><button id="swTesla" class="toggle" type="button" aria-pressed="false" aria-label="테슬라 연동"></button></div>
   <div class="row"><button id="btnSave" class="btn pri" type="button">저장</button><button id="btnDef" class="btn" type="button">서울 중형 기본값</button><button id="btnClose" class="btn" type="button">닫기</button></div>
   <h4>운행 기록</h4>
   <div class="scroll"><table><thead><tr><th>승차</th><th>거리</th><th>시간</th><th>요금</th></tr></thead><tbody id="histBody"></tbody></table></div>
@@ -226,11 +235,20 @@ th:first-child,td:first-child{text-align:left}th{color:var(--dim);font-weight:50
  </div>
 </div>
 
+<div id="fsDlg" class="dlg" hidden>
+ <div class="card" role="dialog" aria-modal="true" aria-labelledby="fsT" style="width:min(640px,100%)">
+  <h2 id="fsT">테슬라에서 크게 보기</h2>
+  <p class="note" style="font-size:.95rem;color:var(--ink)"><b>① 주행 중에도 OK — 화면 넓히기</b><br>브라우저 주소창 왼쪽의 <b>⤢ 확대 버튼</b>을 누르면 왼쪽 차량 화면이 사라지고 택시미터가 화면 전체 폭으로 커져요. 주소창은 남아요.</p>
+  <p class="note" style="font-size:.95rem;color:var(--ink)"><b>② 완전 전체화면 — 주차 중에 시작</b><br>아래 버튼을 누르면 유튜브를 거쳐 주소창 없는 전체화면으로 다시 열려요. 유튜브 화면에서 <b>'사이트로 이동'</b>을 한 번 눌러 주세요. 이 창은 테슬라 극장 모드 창이라 기어를 D로 바꾸면 닫히거나 막힐 수 있어요.</p>
+  <div class="row"><button id="btnYt" class="btn pri" type="button">완전 전체화면으로 열기</button><button id="btnFsClose" class="btn" type="button">닫기</button></div>
+ </div>
+</div>
+
 <script>
 {
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const DEF={name:'서울 · 중형',base:4800,baseDist:1600,unitDist:131,unitTime:30,unitFare:100,n20:20,n40:40,out:20,nightAuto:true,sound:false};
+const DEF={name:'서울 · 중형',base:4800,baseDist:1600,unitDist:131,unitTime:30,unitFare:100,n20:20,n40:40,out:20,nightAuto:true,sound:false,tOn:false,vin:'',token:'',tUnit:'mi'};
 let cfg={...DEF,...store.get('tm_cfg',{})};
 let hist=store.get('tm_hist',[]);
 const blank=()=>({status:'vacant',has:false,fare:0,final:0,baseFare:0,elapsed:0,dist:0,wait:0,baseLeft:0,prog:0,nDist:0,nTime:0,start:0,end:0,mult0:1});
@@ -254,8 +272,8 @@ function segSVG(str){let x=0,o='';for(const ch of str){
  if(ch==='.'){o+=`<rect class="on" x="${x+1}" y="88" width="10" height="10" rx="1"/>`;x+=16;continue}
  if(ch===':'){o+=`<rect class="on" x="${x+3}" y="26" width="10" height="10" rx="1"/><rect class="on" x="${x-1}" y="64" width="10" height="10" rx="1"/>`;x+=18;continue}
  const on=MAP[ch]??'';o+=`<g transform="translate(${x} 0)">${'abcdefg'.split('').map(s=>`<polygon class="${on.includes(s)?'on':'off'}" points="${P[s]}"/>`).join('')}</g>`;x+=66}
- return `<svg viewBox="-14 -2 ${x+6} 104" preserveAspectRatio="xMaxYMid meet"><g transform="skewX(-7)">${o}</g></svg>`}
-const setSeg=(el,s)=>{if(el._s!==s){el._s=s;el.innerHTML=segSVG(s)}};
+ return `<svg viewBox="-14 -2 ${x+6} 104" preserveAspectRatio="xMaxYMax meet"><g transform="skewX(-7)">${o}</g></svg>`}
+const setSeg=(el,s)=>{if(el._s!==s){el._s=s;const h=segSVG(s);el.innerHTML=h;const m=h.match(/viewBox="-14 -2 ([\d.]+) 104"/);if(m)el.style.aspectRatio=m[1]+'/104'}};
 const tf=sec=>{sec=Math.floor(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(s)}`:`${p(m)}:${p(s)}`};
 const hm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
 
@@ -278,20 +296,58 @@ function step(dt,d,v){
 }
 
 /* GPS (테슬라 브라우저는 차량 GPS를 위치 API로 제공) */
-const G={v:0,t:0,last:null,acc:null,pend:0,state:'wait',msg:''};
+const G={v:0,t:0,last:null,acc:null,pend:0,state:'wait',msg:'',n:0,spd:false,lastFix:0,busy:false};
 function hav(a,b){const Rr=6371000,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const s=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*Rr*Math.asin(Math.min(1,Math.sqrt(s)))}
+/* 수신 시각은 기기 시계(Date.now)로 잰다: 일부 브라우저는 timestamp가 멈춰 있어 거리가 0으로 남는다 */
 function onPos(p){
- const c=p.coords,t=p.timestamp||Date.now();G.acc=c.accuracy;G.state=c.accuracy<=35?'ok':'warn';G.msg='';
- if(c.accuracy>60)return;
- const pt={lat:c.latitude,lon:c.longitude,t};
- if(!G.last){G.last=pt;G.t=Date.now();return}
- const dt=(t-G.last.t)/1000;if(dt<=0)return;
- let d=hav(G.last,pt);
- let v=(typeof c.speed==='number'&&isFinite(c.speed)&&c.speed>=0)?c.speed:d/dt;
- if(v>70){G.last=pt;return}
- if(v<1.2&&d<Math.max(5,c.accuracy*.6)){G.v*=.5;G.t=Date.now();return}
- G.pend+=d;G.last=pt;G.v=G.v*.35+v*.65;G.t=Date.now();
+ const c=p.coords,now=Date.now(),acc=c.accuracy||999;
+ G.n++;G.lastFix=now;G.acc=acc;G.state=acc<=50?'ok':'warn';G.msg='';
+ if(acc>150)return;
+ const hasSpd=typeof c.speed==='number'&&isFinite(c.speed)&&c.speed>=0;
+ const pt={lat:c.latitude,lon:c.longitude,t:now};
+ if(!G.last){G.last=pt;G.t=now;if(hasSpd)G.v=c.speed;return}
+ const dt=(now-G.last.t)/1000;if(dt<.3)return;
+ const d=hav(G.last,pt),dv=d/dt;
+ if(dv>70&&dt<30){G.last=pt;return}
+ const spdOk=hasSpd&&!(c.speed<.5&&d>Math.max(25,acc)&&dv>2);
+ if(spdOk){G.spd=true;G.v=c.speed;G.t=now;if(c.speed>=.5)G.pend+=Math.max(c.speed*Math.min(dt,5),dt>5?d:0);G.last=pt;return}
+ if(d<Math.max(5,acc*.5)){G.v*=.5;G.t=now;return}
+ G.pend+=d;G.last=pt;G.v=dt>10?dv:G.v*.3+dv*.7;G.t=now;
 }
+function pollPos(){
+ if(G.busy||!navigator.geolocation||Date.now()-G.lastFix<2500)return;
+ G.busy=true;
+ try{navigator.geolocation.getCurrentPosition(p=>{G.busy=false;onPos(p)},()=>{G.busy=false},{enableHighAccuracy:true,maximumAge:0,timeout:4000})}catch(e){G.busy=false}
+}
+
+/* 테슬라 차량 연동 (Tessie 실시간 스트리밍: 주행거리계·차량 속도) */
+const T={ws:null,odo:null,odoT:0,v:null,vT:0,dv:0,pend:0,state:'off',msg:'',last:0,retry:0};
+const num=v=>{if(!v)return null;const x=v.stringValue??v.doubleValue??v.floatValue??v.intValue??v.longValue??Object.values(v)[0];const n=parseFloat(x);return isFinite(n)?n:null};
+function teslaConnect(){
+ teslaClose(false);
+ if(!cfg.tOn)return;
+ if(!cfg.vin||!cfg.token){T.state='err';T.msg='설정에서 VIN과 토큰을 입력해 주세요.';return}
+ T.state='conn';T.msg='테슬라 차량에 연결 중…';
+ let ws;try{ws=new WebSocket('wss://streaming.tessie.com/'+encodeURIComponent(cfg.vin.trim())+'?access_token='+encodeURIComponent(cfg.token.trim()))}catch(e){T.state='err';T.msg='연결할 수 없어요.';return}
+ T.ws=ws;
+ ws.onopen=()=>{T.retry=0;T.state='wait';T.msg='연결됨 · 차량 데이터 기다리는 중 (차가 깨어 있어야 해요)'};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+  if(Array.isArray(m.data)){const now=Date.now();T.last=now;T.state='ok';T.msg='';
+   for(const it of m.data){const n=num(it.value);if(n==null)continue;
+    if(it.key==='Odometer'){const o=n*(cfg.tUnit==='km'?1000:1609.344);
+     if(T.odo!=null){const d=o-T.odo,dt=(now-T.odoT)/1000;if(d>=0&&d<5000){T.pend+=d;if(dt>0)T.dv=d/dt}}
+     T.odo=o;T.odoT=now}
+    if(it.key==='VehicleSpeed'){T.v=n*(cfg.tUnit==='km'?1:1.609344)/3.6;T.vT=now}
+   }}
+  if(m.status==='DISCONNECTED')T.msg='차량이 잠들었거나 오프라인이에요.';
+  if(Array.isArray(m.errors)&&m.errors.length)T.msg='차량 오류: '+m.errors.map(x=>x.name).join(', ');
+ };
+ ws.onerror=()=>{T.state='err';T.msg='연결 실패 — VIN·토큰과 Tessie 실시간 데이터 설정을 확인해 주세요.'};
+ ws.onclose=()=>{if(T.ws!==ws)return;T.ws=null;if(T.state!=='err')T.state='err';if(cfg.tOn)setTimeout(()=>{if(cfg.tOn&&!T.ws)teslaConnect()},Math.min(30000,2000*++T.retry))};
+}
+function teslaClose(reset=true){const w=T.ws;T.ws=null;try{w&&w.close()}catch(e){}if(reset){T.state='off';T.msg=''}T.odo=null;T.v=null;T.pend=0}
+const teslaLive=()=>cfg.tOn&&Date.now()-T.last<20000&&(T.odo!=null||T.v!=null);
+function teslaSpeed(){const now=Date.now();if(T.v!=null&&now-T.vT<8000)return T.v;if(now-T.odoT<8000)return T.dv;return 0}
 function onErr(e){if(e.code===1){G.state='err';G.msg='위치 권한이 거부됐어요. 브라우저에서 이 사이트의 위치 접근을 허용해 주세요.'}else{G.state='warn';G.msg='GPS 신호를 찾는 중이에요…'}}
 function startGPS(){
  if(!window.isSecureContext){G.state='err';G.msg='HTTPS 주소로 열어야 GPS가 작동해요. (GitHub Pages, Netlify 등에 올려 주세요)';return}
@@ -355,13 +411,15 @@ function render(){
  const sp=Math.round((m-1)*100);
  $('infoTxt').innerHTML=`기본 ${fmt(cfg.base)}원 (${cfg.baseDist/1000} km) · ${cfg.unitDist} m/${cfg.unitTime}초당 ${fmt(cfg.unitFare)}원<br>심야 22–04시 최대 ${cfg.n40}% · 시계외 ${cfg.out}%`;
  $('rateName').textContent=cfg.name+' 요금';
- const st=demo?'ok':G.state;$('gpsChip').className='gps '+st;
- $('gpsTxt').textContent=demo?'데모 주행':{ok:'GPS 정상',warn:'GPS 약함',err:'GPS 오류',wait:'GPS 대기'}[G.state];
- $('kSrc').textContent=demo?`가상 주행 ${demoK}×`:'차량 GPS (위치 API)';
+ const tl=!demo&&teslaLive(),st=demo||tl?'ok':(cfg.tOn&&T.state==='err'&&G.state!=='ok'?'err':G.state);$('gpsChip').className='gps '+st;
+ $('gpsTxt').textContent=demo?'데모 주행':tl?'테슬라 연동':{ok:'GPS 정상',warn:'GPS 약함',err:'GPS 오류',wait:'GPS 대기'}[G.state]+(G.acc!=null&&G.state!=='err'?` ±${Math.round(G.acc)}m`:'');
+ $('kSrc').textContent=demo?`가상 주행 ${demoK}×`:tl?'테슬라 차량 (주행거리계)':cfg.tOn?'GPS (테슬라 연결 대기)':'GPS (위치 API)';
  $('kAcc').textContent=demo?'—':(G.acc!=null?'±'+Math.round(G.acc)+' m':'—');
+ const ago=t=>t?Math.max(0,Math.round((Date.now()-t)/1000))+'초 전':'없음';
+ $('kRx').textContent=demo?'—':tl?`차량 ${ago(T.last)}`:`GPS ${G.n}회 · ${ago(G.lastFix)}${G.n?(G.spd?' · 속도값 O':' · 속도값 X'):''}`;
  $('kSur').textContent=sp?`${sp}%`+(nightPct()?' (심야'+(outOn?'·시계외)':')'):' (시계외)'):'없음';
  $('swOut').setAttribute('aria-pressed',outOn);$('swNight').setAttribute('aria-pressed',cfg.nightAuto);$('swDemo').setAttribute('aria-pressed',demo);
- $('msg').textContent=demo?'':G.msg;
+ $('msg').textContent=demo||tl?'':(cfg.tOn&&T.msg?T.msg:G.msg);
  const now=new Date();$('clock').textContent=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
 }
 
@@ -370,7 +428,9 @@ let last=performance.now(),saveAt=0;
 setInterval(()=>{
  const now=performance.now(),dt=Math.min((now-last)/1000,5);last=now;
  if(demo){const s=dt*demoK,v=demoStep(s);curV=v;G.pend=0;step(s,v*s,v)}
+ else if(teslaLive()){curV=teslaSpeed();const d=T.pend;T.pend=0;G.pend=0;step(dt,d,curV)}
  else{curV=(Date.now()-G.t<6000)?G.v:0;const d=G.pend;G.pend=0;step(dt,d,curV)}
+ pollPos();
  if(S.status==='ride'&&Date.now()-saveAt>2000){saveAt=Date.now();save()}
  render();
 },250);
@@ -386,9 +446,20 @@ $('swNight').addEventListener('click',()=>{cfg.nightAuto=!cfg.nightAuto;store.se
 $('swDemo').addEventListener('click',()=>{demo=!demo;D.v=0;D.until=0;initAudio();render()});
 $('demoK').addEventListener('change',e=>{demoK=+e.target.value||1;render()});
 $('btnCloseR').addEventListener('click',()=>{$('sideReceipt').hidden=true;$('sideLive').hidden=false});
-$('btnFull').addEventListener('click',()=>{const d=document;try{if(d.fullscreenElement)d.exitFullscreen();else (d.documentElement.requestFullscreen||d.documentElement.webkitRequestFullscreen).call(d.documentElement)?.catch?.(()=>{})}catch(e){}});
+const isTesla=/Tesla|QtCarBrowser/i.test(navigator.userAgent);
+const showFs=()=>{$('fsDlg').hidden=false};
+$('btnFull').addEventListener('click',()=>{
+ const d=document,el=d.documentElement;
+ if(d.fullscreenElement){try{d.exitFullscreen()}catch(e){}return}
+ if(isTesla){showFs();return}
+ try{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);p&&p.catch&&p.catch(showFs)}catch(e){showFs();return}
+ setTimeout(()=>{if(!d.fullscreenElement&&!d.webkitFullscreenElement)showFs()},600);
+});
+$('btnYt').addEventListener('click',()=>{location.href='https://www.youtube.com/redirect?q='+encodeURIComponent(location.href.split('#')[0])});
+$('btnFsClose').addEventListener('click',()=>{$('fsDlg').hidden=true});
+$('fsDlg').addEventListener('click',e=>{if(e.target.id==='fsDlg')$('fsDlg').hidden=true});
 const F=['Name','Base','BaseDist','UnitDist','UnitTime','UnitFare','N20','N40','Out'],K=['name','base','baseDist','unitDist','unitTime','unitFare','n20','n40','out'];
-function fillForm(c){F.forEach((f,i)=>$('f'+f).value=c[K[i]]);$('swSound').setAttribute('aria-pressed',!!c.sound);$('thrNote').textContent=`저속 기준: 시속 ${(c.unitDist/c.unitTime*3.6).toFixed(2)} km 미만이면 시간요금이 붙어요.`}
+function fillForm(c){F.forEach((f,i)=>$('f'+f).value=c[K[i]]);$('swSound').setAttribute('aria-pressed',!!c.sound);$('fVin').value=c.vin||'';$('fToken').value=c.token||'';$('fUnit').value=c.tUnit||'mi';$('swTesla').setAttribute('aria-pressed',!!c.tOn);$('tState').textContent=c.tOn?(T.state==='ok'?'연결됨 · 데이터 수신 중':T.msg||'연결 중'):'꺼짐';$('thrNote').textContent=`저속 기준: 시속 ${(c.unitDist/c.unitTime*3.6).toFixed(2)} km 미만이면 시간요금이 붙어요.`}
 function renderHist(){$('histBody').innerHTML=hist.length?hist.map(h=>`<tr><td>${new Date(h.start).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}</td><td>${(h.dist/1000).toFixed(2)} km</td><td>${tf(h.time)}</td><td>${fmt(h.fare)}원</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--dim)">아직 운행 기록이 없어요</td></tr>'}
 const openDlg=()=>{fillForm(cfg);renderHist();$('dlg').hidden=false};
 const closeDlg=()=>{$('dlg').hidden=true};
@@ -397,15 +468,18 @@ $('btnClose').addEventListener('click',closeDlg);
 $('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
 $('swSound').addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');initAudio()});
-$('btnDef').addEventListener('click',()=>fillForm({...DEF,sound:cfg.sound}));
+$('btnDef').addEventListener('click',()=>fillForm({...DEF,sound:cfg.sound,tOn:cfg.tOn,vin:$('fVin').value,token:$('fToken').value,tUnit:$('fUnit').value}));
+$('swTesla').addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')});
 $('btnSave').addEventListener('click',()=>{
  const n={...cfg};F.forEach((f,i)=>{const v=$('f'+f).value;if(K[i]==='name')n.name=v.trim()||DEF.name;else{const x=parseFloat(v);if(isFinite(x)&&x>=0&&(x>0||/^n|^out/.test(K[i])))n[K[i]]=x}});
- n.sound=$('swSound').getAttribute('aria-pressed')==='true';cfg=n;store.set('tm_cfg',cfg);closeDlg();render();
+ n.sound=$('swSound').getAttribute('aria-pressed')==='true';n.vin=$('fVin').value.trim().toUpperCase();n.token=$('fToken').value.trim();n.tUnit=$('fUnit').value;n.tOn=$('swTesla').getAttribute('aria-pressed')==='true';
+ const re=n.tOn!==cfg.tOn||n.vin!==cfg.vin||n.token!==cfg.token;cfg=n;store.set('tm_cfg',cfg);if(re){cfg.tOn?teslaConnect():teslaClose()}closeDlg();render();
 });
 $('btnClearH').addEventListener('click',()=>{hist=[];store.set('tm_hist',hist);renderHist()});
 
 /* 시작 */
 startGPS();
+if(cfg.tOn)teslaConnect();
 if(S.status==='ride'){G.msg='이전 운행을 이어서 계산하고 있어요.';wake()}
 else if(S.has&&S.final)showReceipt();
 render();
