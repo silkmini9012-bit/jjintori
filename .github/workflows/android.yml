@@ -1,0 +1,25 @@
+name: FlyMove Build
+on: { push: { branches: [flymove] }, workflow_dispatch: {} }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Build
+        run: gradle assembleDebug --stacktrace 2>&1 | tee build.log; test -f app/build/outputs/apk/debug/app-debug.apk
+      - name: Errors
+        if: failure()
+        run: |
+          grep -E "^e: |error:" build.log > build-errors.txt || tail -50 build.log > build-errors.txt
+          git config user.name bot; git config user.email bot@bot
+          git add build-errors.txt; git commit -m errors; git push
+      - name: Release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete flymove-build --yes --cleanup-tag || true
+          gh release create flymove-build app/build/outputs/apk/debug/app-debug.apk --title FlyMove --notes build
