@@ -1,1 +1,21 @@
-e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:126:106 Unresolved reference 'verticalScroll'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:117:18 Functions which invoke @Composable functions must be marked with the @Composable annotation
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:120:19 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:120:26 Argument type mismatch: actual type is 'com.silk.flymove.JoystickService', but 'kotlin.Function0<kotlin.Unit>' was expected.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:120:26 No value passed for parameter 'content'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:120:40 Unresolved reference 'text'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:120:53 Unresolved reference 'textSize'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:122:13 Unresolved reference 'setOnTouchListener'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:122:34 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:122:37 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:123:21 Unresolved reference 'action'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:124:56 Unresolved reference 'rawX'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:124:72 Unresolved reference 'rawY'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:126:32 Unresolved reference 'rawX'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:126:57 Unresolved reference 'rawY'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:127:30 Argument type mismatch: actual type is 'kotlinx.coroutines.CoroutineScope', but 'kotlin.Double' was expected.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:144:16 Assignment type mismatch: actual type is 'kotlin.Unit', but 'android.view.View?' was expected.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:144:33 Argument type mismatch: actual type is 'kotlin.Unit', but 'android.view.View!' was expected.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:431:71 Cannot access 'fun go(speed: Double, setStatus: (String) -> Unit): Unit': it is private in 'com/silk/flymove/MainActivity'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:432:73 Cannot access 'fun go(speed: Double, setStatus: (String) -> Unit): Unit': it is private in 'com/silk/flymove/MainActivity'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:433:72 Cannot access 'fun go(speed: Double, setStatus: (String) -> Unit): Unit': it is private in 'com/silk/flymove/MainActivity'.
+e: file:///home/runner/work/jjintori/jjintori/app/src/main/java/com/silk/flymove/MainActivity.kt:434:72 Cannot access 'fun go(speed: Double, setStatus: (String) -> Unit): Unit': it is private in 'com/silk/flymove/MainActivity'.
