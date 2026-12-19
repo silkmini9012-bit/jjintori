@@ -144,12 +144,34 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     AndroidView(factory = { ctx ->
-                        WebView(ctx).apply {
-                            settings.javaScriptEnabled = true; settings.domStorageEnabled = true; settings.userAgentString = "FlyMoveApp/1.0 (Android)"
-                            webViewClient = WebViewClient(); addJavascriptInterface(object { @JavascriptInterface fun onMapTap(lat: Double, lng: Double) { Loc.targetLat = lat; Loc.targetLng = lng } }, "Android"); loadDataWithBaseURL("file:///android_asset/", mapHtml, "text/html", "UTF-8", null)
+                        org.osmdroid.config.Configuration.getInstance().userAgentValue = "FlyMoveApp/1.0"
+                        org.osmdroid.views.MapView(ctx).apply {
+                            setTileSource(org.osmdroid.tileprovider.tilesource.TileSourceFactory.MAPNIK)
+                            setMultiTouchControls(true)
+                            controller.setZoom(16.0)
+                            controller.setCenter(org.osmdroid.util.GeoPoint(Loc.lat, Loc.lng))
+                            val marker = org.osmdroid.views.overlay.Marker(this)
+                            marker.position = org.osmdroid.util.GeoPoint(Loc.lat, Loc.lng)
+                            marker.setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_BOTTOM)
+                            overlays.add(marker)
+                            overlays.add(object : org.osmdroid.views.overlay.Overlay() {
+                                override fun onSingleTapConfirmed(e: MotionEvent, mapView: org.osmdroid.views.MapView): Boolean {
+                                    val gp = mapView.projection.fromPixels(e.x.toInt(), e.y.toInt()) as org.osmdroid.util.GeoPoint
+                                    Loc.targetLat = gp.latitude; Loc.targetLng = gp.longitude
+                                    marker.position = gp; mapView.invalidate()
+                                    return true
+                                }
+                            })
+                            tag = marker
                         }
-                    }, update = { if (it.tag != mapHtml) { it.tag = mapHtml; it.loadDataWithBaseURL("file:///android_asset/", mapHtml, "text/html", "UTF-8", null) } },
-                        modifier = Modifier.fillMaxWidth().weight(1f))
+                    }, update = { mv ->
+                        val tLat = Loc.targetLat; val tLng = Loc.targetLng
+                        if (tLat != null && tLng != null) {
+                            val gp = org.osmdroid.util.GeoPoint(tLat, tLng)
+                            (mv.tag as? org.osmdroid.views.overlay.Marker)?.position = gp
+                            mv.controller.setCenter(gp); mv.invalidate()
+                        }
+                    }, modifier = Modifier.fillMaxWidth().weight(1f))
                     Text(status, fontSize = 18.sp)
                     Row {
                         BigBtn("순간이동", Modifier.weight(1f)) {
