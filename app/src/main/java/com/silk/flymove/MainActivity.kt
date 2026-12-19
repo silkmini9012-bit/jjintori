@@ -120,7 +120,7 @@ class MainActivity : ComponentActivity() {
                 var query by remember { mutableStateOf("") }
                 var places by remember { mutableStateOf<List<Place>>(emptyList()) }
                 var status by remember { mutableStateOf("장소를 검색하거나 지도를 움직여 목표를 정하세요") }
-                var mapUrl by remember { mutableStateOf(mapEmbed(Loc.lat, Loc.lng)) }
+                var mapHtml by remember { mutableStateOf(mapEmbed(Loc.lat, Loc.lng)) }
                 val scope = rememberCoroutineScope()
                 Column(Modifier.fillMaxSize().padding(12.dp)) {
                     Row {
@@ -138,16 +138,16 @@ class MainActivity : ComponentActivity() {
                         items(places) { p ->
                             Button(onClick = {
                                 Loc.targetLat = p.lat; Loc.targetLng = p.lng
-                                mapUrl = mapEmbed(p.lat, p.lng); status = "목표: ${p.name}"
+                                mapHtml = mapEmbed(p.lat, p.lng); status = "목표: ${p.name}"
                             }, Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Text(p.name, fontSize = 18.sp) }
                         }
                     }
                     AndroidView(factory = { ctx ->
                         WebView(ctx).apply {
                             settings.javaScriptEnabled = true; settings.domStorageEnabled = true
-                            webViewClient = WebViewClient(); loadUrl(mapUrl)
+                            webViewClient = WebViewClient(); loadDataWithBaseURL("https://maps.google.com/", mapHtml, "text/html", "UTF-8", null)
                         }
-                    }, update = { if (it.url != mapUrl) it.loadUrl(mapUrl) },
+                    }, update = { if (it.tag != mapHtml) { it.tag = mapHtml; it.loadDataWithBaseURL("https://maps.google.com/", mapHtml, "text/html", "UTF-8", null) } },
                         modifier = Modifier.fillMaxWidth().weight(1f))
                     Text(status, fontSize = 18.sp)
                     Row {
@@ -191,10 +191,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BigBtn(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier.padding(4.dp).height(64.dp)) { Text(text, fontSize = 20.sp) }
+    Button(onClick = onClick, modifier = modifier.padding(4.dp).height(64.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) { Text(text, fontSize = 17.sp, maxLines = 1) }
 }
 
-fun mapEmbed(lat: Double, lng: Double) = "https://maps.google.com/maps?q=$lat,$lng&z=16&output=embed"
+fun mapEmbed(lat: Double, lng: Double) = "<html><head><meta name=viewport content='width=device-width,initial-scale=1'></head><body style='margin:0'><iframe src='https://maps.google.com/maps?q=$lat,$lng&z=16&output=embed' style='border:0;width:100%;height:100%' allowfullscreen loading='lazy'></iframe></body></html>"
 
 fun searchPlaces(q: String): List<Place> {
     if (q.isBlank()) return emptyList()
