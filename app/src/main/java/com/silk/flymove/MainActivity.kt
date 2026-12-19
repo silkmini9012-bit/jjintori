@@ -117,7 +117,7 @@ class JoystickService : Service() {
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(WindowManager::class.java)
-        val btn = Button(this).apply { text = "🕹"; textSize = 28f }
+        val btn = android.widget.Button(this).apply { text = "🕹"; textSize = 28f }
         var downX = 0f; var downY = 0f
         btn.setOnTouchListener { _, e ->
             when (e.action) {
@@ -183,7 +183,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun go(speed: Double, setStatus: (String) -> Unit) {
+    fun go(speed: Double, setStatus: (String) -> Unit) {
         if (Loc.targetLat == null) { setStatus("먼저 장소를 검색하거나 지도를 탭해 목표를 정하세요"); return }
         Loc.speedMps = speed; Loc.moving = true
         try { Loc.push(this); startService(Intent(this, MoveService::class.java)); setStatus("이동 중…") }
