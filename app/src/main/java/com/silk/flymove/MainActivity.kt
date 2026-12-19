@@ -147,7 +147,7 @@ class MainActivity : ComponentActivity() {
                     AndroidView(factory = { ctx ->
                         org.osmdroid.config.Configuration.getInstance().userAgentValue = "FlyMoveApp/1.0"
                         org.osmdroid.views.MapView(ctx).apply {
-                            setTileSource(org.osmdroid.tileprovider.tilesource.XYTileSource("Google", 0, 20, 256, ".png", arrayOf("https://mt0.google.com/vt/lyrs=m", "https://mt1.google.com/vt/lyrs=m", "https://mt2.google.com/vt/lyrs=m", "https://mt3.google.com/vt/lyrs=m")))
+                            setTileSource(GoogleTileSource())
                             setMultiTouchControls(true)
                             controller.setZoom(16.0)
                             controller.setCenter(org.osmdroid.util.GeoPoint(Loc.lat, Loc.lng))
@@ -239,4 +239,13 @@ fun searchPlaces(ctx: Context, q: String): List<Place> {
         val results = Geocoder(ctx, java.util.Locale.KOREA).getFromLocationName(q, 8) ?: emptyList()
         results.map { a -> Place(a.getAddressLine(0) ?: q, a.latitude, a.longitude) }
     } catch (e: Exception) { emptyList() }
+}
+
+class GoogleTileSource : org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase("Google", 0, 20, 256, ".png", arrayOf("https://mt1.google.com")) {
+    override fun getTileURLString(pMapTileIndex: Long): String {
+        val z = org.osmdroid.util.MapTileIndex.getZoom(pMapTileIndex)
+        val x = org.osmdroid.util.MapTileIndex.getX(pMapTileIndex)
+        val y = org.osmdroid.util.MapTileIndex.getY(pMapTileIndex)
+        return "https://mt${(x + y) % 4}.google.com/vt/lyrs=m&x=$x&y=$y&z=$z"
+    }
 }
