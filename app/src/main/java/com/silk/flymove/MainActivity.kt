@@ -13,6 +13,7 @@ import android.widget.*
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -116,13 +117,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            MaterialTheme(colorScheme = darkColorScheme(primary = androidx.compose.ui.graphics.Color(0xFF00F0FF), background = androidx.compose.ui.graphics.Color(0xFF0B0E14), surface = androidx.compose.ui.graphics.Color(0xFF141923), onPrimary = androidx.compose.ui.graphics.Color(0xFF0B0E14), onBackground = androidx.compose.ui.graphics.Color(0xFFF1F5F9), onSurface = androidx.compose.ui.graphics.Color(0xFFF1F5F9))) {
                 var query by remember { mutableStateOf("") }
                 var places by remember { mutableStateOf<List<Place>>(emptyList()) }
                 var status by remember { mutableStateOf("장소를 검색하거나 지도를 움직여 목표를 정하세요") }
                 var mapHtml by remember { mutableStateOf(mapEmbed(Loc.lat, Loc.lng)) }
                 val scope = rememberCoroutineScope()
-                Column(Modifier.fillMaxSize().padding(12.dp)) {
+                Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0B0E14)).padding(12.dp)) {
                     Row {
                         OutlinedTextField(query, { query = it }, Modifier.weight(1f), label = { Text("장소 검색", fontSize = 20.sp) }, singleLine = true)
                         Spacer(Modifier.width(8.dp))
@@ -144,10 +145,10 @@ class MainActivity : ComponentActivity() {
                     }
                     AndroidView(factory = { ctx ->
                         WebView(ctx).apply {
-                            settings.javaScriptEnabled = true; settings.domStorageEnabled = true
-                            webViewClient = WebViewClient(); addJavascriptInterface(object { @JavascriptInterface fun onMapTap(lat: Double, lng: Double) { Loc.targetLat = lat; Loc.targetLng = lng } }, "Android"); loadDataWithBaseURL("https://unpkg.com/", mapHtml, "text/html", "UTF-8", null)
+                            settings.javaScriptEnabled = true; settings.domStorageEnabled = true; settings.userAgentString = "FlyMoveApp/1.0 (Android)"
+                            webViewClient = WebViewClient(); addJavascriptInterface(object { @JavascriptInterface fun onMapTap(lat: Double, lng: Double) { Loc.targetLat = lat; Loc.targetLng = lng } }, "Android"); loadDataWithBaseURL("file:///android_asset/", mapHtml, "text/html", "UTF-8", null)
                         }
-                    }, update = { if (it.tag != mapHtml) { it.tag = mapHtml; it.loadDataWithBaseURL("https://unpkg.com/", mapHtml, "text/html", "UTF-8", null) } },
+                    }, update = { if (it.tag != mapHtml) { it.tag = mapHtml; it.loadDataWithBaseURL("file:///android_asset/", mapHtml, "text/html", "UTF-8", null) } },
                         modifier = Modifier.fillMaxWidth().weight(1f))
                     Text(status, fontSize = 18.sp)
                     Row {
@@ -198,12 +199,12 @@ fun BigBtn(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
 
 fun mapEmbed(lat: Double, lng: Double) = """
 <html><head><meta name=viewport content='width=device-width,initial-scale=1'>
-<link rel=stylesheet href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'>
-<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
+<link rel=stylesheet href='leaflet.css'>
+<script src='leaflet.js'></script>
 <style>html,body,#map{margin:0;height:100%;width:100%}</style></head>
 <body><div id=map></div><script>
 var map=L.map('map').setView([$lat,$lng],16);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OpenStreetMap'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'CARTO'}).addTo(map);
 var marker=L.marker([$lat,$lng]).addTo(map);
 map.on('click',function(e){marker.setLatLng(e.latlng); if(window.Android) Android.onMapTap(e.latlng.lat,e.latlng.lng);});
 </script></body></html>
