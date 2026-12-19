@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
                 var status by remember { mutableStateOf("장소를 검색하거나 지도를 움직여 목표를 정하세요") }
                 var mapHtml by remember { mutableStateOf(mapEmbed(Loc.lat, Loc.lng)) }
                 val scope = rememberCoroutineScope()
-                Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0B0E14)).padding(12.dp)) {
+                Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0B0E14)).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(12.dp)) {
                     Row {
                         OutlinedTextField(query, { query = it }, Modifier.weight(1f), label = { Text("장소 검색", fontSize = 20.sp) }, singleLine = true)
                         Spacer(Modifier.width(8.dp))
@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
                                 places = withContext(Dispatchers.IO) { searchPlaces(this@MainActivity, query) }
                                 status = if (places.isEmpty()) "검색 결과가 없어요" else "결과를 눌러 목표를 정하세요"
                             }
-                        }, Modifier.height(64.dp)) { Text("🔍 검색", fontSize = 22.sp) }
+                        }, Modifier.height(52.dp)) { Text("🔍 검색", fontSize = 22.sp) }
                     }
                     LazyColumn(Modifier.heightIn(max = 180.dp)) {
                         items(places) { p ->
@@ -171,7 +171,7 @@ class MainActivity : ComponentActivity() {
                             (mv.tag as? org.osmdroid.views.overlay.Marker)?.position = gp
                             mv.controller.setCenter(gp); mv.invalidate()
                         }
-                    }, modifier = Modifier.fillMaxWidth().weight(1f))
+                    }, modifier = Modifier.fillMaxWidth().height(340.dp))
                     Text(status, fontSize = 18.sp)
                     Row {
                         BigBtn("순간이동", Modifier.weight(1f)) {
@@ -216,7 +216,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BigBtn(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier.padding(4.dp).height(64.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) { Text(text, fontSize = 17.sp, maxLines = 1) }
+    Button(onClick = onClick, modifier = modifier.padding(4.dp).height(52.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) { Text(text, fontSize = 17.sp, maxLines = 1) }
 }
 
 fun mapEmbed(lat: Double, lng: Double) = """
