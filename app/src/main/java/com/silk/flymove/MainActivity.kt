@@ -208,3 +208,11 @@ var marker=L.marker([$lat,$lng]).addTo(map);
 map.on('click',function(e){marker.setLatLng(e.latlng); if(window.Android) Android.onMapTap(e.latlng.lat,e.latlng.lng);});
 </script></body></html>
 """
+fun searchPlaces(ctx: Context, q: String): List<Place> {
+    if (q.isBlank()) return emptyList()
+    return try {
+        @Suppress("DEPRECATION")
+        val results = Geocoder(ctx, java.util.Locale.KOREA).getFromLocationName(q, 8) ?: emptyList()
+        results.map { a -> Place(a.getAddressLine(0) ?: q, a.latitude, a.longitude) }
+    } catch (e: Exception) { emptyList() }
+}
