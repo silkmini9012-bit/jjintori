@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity() {
                         Button(onClick = {
                             scope.launch {
                                 status = "검색 중…"
-                                places = withContext(Dispatchers.IO) { searchPlaces(query) }
+                                places = withContext(Dispatchers.IO) { searchPlaces(this@MainActivity, query) }
                                 status = if (places.isEmpty()) "검색 결과가 없어요" else "결과를 눌러 목표를 정하세요"
                             }
                         }, Modifier.height(64.dp)) { Text("🔍 검색", fontSize = 22.sp) }
@@ -145,33 +145,35 @@ class MainActivity : ComponentActivity() {
                     AndroidView(factory = { ctx ->
                         WebView(ctx).apply {
                             settings.javaScriptEnabled = true; settings.domStorageEnabled = true
-                            webViewClient = WebViewClient(); loadDataWithBaseURL("https://maps.google.com/", mapHtml, "text/html", "UTF-8", null)
+                            webViewClient = WebViewClient(); addJavascriptInterface(object { @JavascriptInterface fun onMapTap(lat: Double, lng: Double) { Loc.targetLat = lat; Loc.targetLng = lng } }, "Android"); loadDataWithBaseURL("https://unpkg.com/", mapHtml, "text/html", "UTF-8", null)
                         }
-                    }, update = { if (it.tag != mapHtml) { it.tag = mapHtml; it.loadDataWithBaseURL("https://maps.google.com/", mapHtml, "text/html", "UTF-8", null) } },
+                    }, update = { if (it.tag != mapHtml) { it.tag = mapHtml; it.loadDataWithBaseURL("https://unpkg.com/", mapHtml, "text/html", "UTF-8", null) } },
                         modifier = Modifier.fillMaxWidth().weight(1f))
                     Text(status, fontSize = 18.sp)
                     Row {
-                        BigBtn("⚡ 순간이동", Modifier.weight(1f)) {
+                        BigBtn("순간이동", Modifier.weight(1f)) {
                             val tLat = Loc.targetLat; val tLng = Loc.targetLng
                             if (tLat == null || tLng == null) status = "먼저 장소를 검색해 목표를 정하세요"
                             else { Loc.lat = tLat; Loc.lng = tLng; status = try { Loc.push(this@MainActivity); "이동했어요!" } catch (e: Exception) { "모의 위치 앱 설정이 필요해요. 아래 버튼을 눌러주세요" } }
                         }
-                        BigBtn("⏹ 정지", Modifier.weight(1f)) { Loc.moving = false; Loc.speedMps = 0.0; status = "멈췄어요" }
+                        BigBtn("정지", Modifier.weight(1f)) { Loc.moving = false; Loc.speedMps = 0.0; status = "멈췄어요" }
                     }
                     Row {
-                        BigBtn("🚶 걷기", Modifier.weight(1f)) { go(1.4) { status = it } }
-                        BigBtn("🏃 달리기", Modifier.weight(1f)) { go(3.5) { status = it } }
-                        BigBtn("🚲 자전거", Modifier.weight(1f)) { go(6.0) { status = it } }
-                        BigBtn("🚗 자동차", Modifier.weight(1f)) { go(14.0) { status = it } }
+                        BigBtn("걷기", Modifier.weight(1f)) { go(1.4) { status = it } }
+                        BigBtn("달리기", Modifier.weight(1f)) { go(3.5) { status = it } }
                     }
                     Row {
-                        BigBtn("🕹 조이스틱 켜기", Modifier.weight(1f)) {
+                        BigBtn("자전거", Modifier.weight(1f)) { go(6.0) { status = it } }
+                        BigBtn("자동차", Modifier.weight(1f)) { go(14.0) { status = it } }
+                    }
+                    Row {
+                        BigBtn("조이스틱 켜기", Modifier.weight(1f)) {
                             if (!Settings.canDrawOverlays(this@MainActivity)) {
                                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                                 status = "다른 앱 위에 표시를 허용하고 돌아오세요"
                             } else { startService(Intent(this@MainActivity, JoystickService::class.java)); status = "조이스틱을 밀어 이동하세요" }
                         }
-                        BigBtn("⚙ 모의 위치 설정", Modifier.weight(1f)) {
+                        BigBtn("모의 위치 설정", Modifier.weight(1f)) {
                             try { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
                             catch (e: Exception) { status = "설정에서 개발자 옵션을 켜주세요" }
                             status = "개발자 옵션에서 '모의 위치 앱 선택' → FlyMove 선택"
@@ -194,19 +196,15 @@ fun BigBtn(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(onClick = onClick, modifier = modifier.padding(4.dp).height(64.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) { Text(text, fontSize = 17.sp, maxLines = 1) }
 }
 
-fun mapEmbed(lat: Double, lng: Double) = "<html><head><meta name=viewport content='width=device-width,initial-scale=1'></head><body style='margin:0'><iframe src='https://maps.google.com/maps?q=$lat,$lng&z=16&output=embed' style='border:0;width:100%;height:100%' allowfullscreen loading='lazy'></iframe></body></html>"
-
-fun searchPlaces(q: String): List<Place> {
-    if (q.isBlank()) return emptyList()
-    return try {
-        val url = URL("https://nominatim.openstreetmap.org/search?format=json&limit=8&accept-language=ko&q=" + URLEncoder.encode(q, "UTF-8"))
-        val conn = url.openConnection() as HttpURLConnection
-        conn.setRequestProperty("User-Agent", "FlyMove/2.0")
-        val text = conn.inputStream.bufferedReader().readText()
-        val arr = JSONArray(text)
-        (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            Place(o.optString("display_name"), o.getDouble("lat"), o.getDouble("lon"))
-        }
-    } catch (e: Exception) { emptyList() }
-}
+fun mapEmbed(lat: Double, lng: Double) = """
+<html><head><meta name=viewport content='width=device-width,initial-scale=1'>
+<link rel=stylesheet href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'>
+<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
+<style>html,body,#map{margin:0;height:100%;width:100%}</style></head>
+<body><div id=map></div><script>
+var map=L.map('map').setView([$lat,$lng],16);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OpenStreetMap'}).addTo(map);
+var marker=L.marker([$lat,$lng]).addTo(map);
+map.on('click',function(e){marker.setLatLng(e.latlng); if(window.Android) Android.onMapTap(e.latlng.lat,e.latlng.lng);});
+</script></body></html>
+"""
