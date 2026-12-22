@@ -17,7 +17,21 @@ tasks.register("decodeKeystore") {
         )
     }
 }
-tasks.named("preBuild") { dependsOn("decodeKeystore") }
+// 게임 본체는 assets-src/part-01..03.txt 로 나눠 올라간다 (push 크기 제한).
+// 빌드 때 하나로 합쳐 assets/index.html 로 만든다.
+tasks.register("assembleGameHtml") {
+    doLast {
+        val out = project.file("src/main/assets/index.html")
+        out.parentFile.mkdirs()
+        out.outputStream().use { o ->
+            listOf("part-01.txt", "part-02.txt", "part-03.txt").forEach { name ->
+                rootProject.file("assets-src/$name").inputStream().use { it.copyTo(o) }
+            }
+        }
+        check(out.length() == 10792307L) { "게임 파일 크기 불일치: ${out.length()}" }
+    }
+}
+tasks.named("preBuild") { dependsOn("decodeKeystore", "assembleGameHtml") }
 
 android {
     namespace = "com.silk.fatefoundry"
@@ -27,8 +41,8 @@ android {
         minSdk = 26
         targetSdk = 35
         // 빌드할 때마다 versionCode 와 파일명 번호(FateFoundry-N.apk)를 함께 +1 한다.
-        versionCode = 1
-        versionName = "2.0"
+        versionCode = 2
+        versionName = "2.0.1"
     }
     signingConfigs {
         create("fixed") {
@@ -51,7 +65,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    // 게임 본체는 app/src/main/assets/index.html 단일 파일이다 (5MB 이상 예상).
-    // assets 는 기본 압축을 유지한다: HTML 텍스트는 APK 안에서 잘 압축되고,
-    // WebView 가 file:///android_asset/index.html 로 그대로 읽는다.
+    // 게임 본체는 app/src/main/assets/index.html 단일 파일이다 (10,792,307 bytes).
+    // html 을 무압축으로 넣어 APK 가 10MB 를 넘게 하고 WebView 로딩도 빠르게 한다.
+    androidResources { noCompress += "html" }
 }
